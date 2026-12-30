@@ -25,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: tadabbur-narration-build
+          ref: ${{ github.sha }}
           persist-credentials: true
       - name: Install CPU dependencies
         run: |
@@ -57,4 +57,4 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add audio-staging/ep3
           git commit -m 'Generate unreviewed episode 1 commentary audio staging'
-          git push origin HEAD:tadabbur-narration-build
+          git push origin HEAD:refs/heads/tadabbur-audio-episode-3-v2
