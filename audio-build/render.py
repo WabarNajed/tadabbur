@@ -1,4 +1,4 @@
-import sys, os, json, re, types, subprocess, hashlib, time, tempfile
+import sys, os, json, re, types, subprocess, hashlib, time, tempfile, unicodedata
 from pathlib import Path
 import torch, numpy as np, soundfile as sf
 from TTS.tts.configs.xtts_config import XttsConfig
@@ -18,17 +18,34 @@ def safe_checkpoint(self,path):
         if key.split(".")[0] in {"torch_mel_spectrogram_style_encoder","torch_mel_spectrogram_dvae","dvae"}: del ckpt[key]
     return ckpt
 def split(text):
-    assert "﴿" not in text and "﴾" not in text and "۝" not in text, "Qur'an delimiters are not allowed in commentary"
-    # Prefer whole sentences. Restrict XTTS input to 145 Unicode characters.
-    for sent in re.split(r"(?<=[.!؟؛:])\s+",text.strip()):
-        cur=""
-        for word in sent.split():
-            trial=(cur+" "+word).strip()
-            if len(trial)>145:
-                if cur:yield cur
-                cur=word
-            else:cur=trial
-        if cur:yield cur
+    # Render Arabic commentary only, never Quran or direct divine utterances from hadith.
+    assert not any(c in text for c in "﴿﴾۝"), "Qur'an delimiters are not allowed"
+    assert manifest.get("narration_revision")==2 and manifest.get("qudsi_policy")=="omit-direct-divine-utterances", "Updated voice review required"
+    norm="".join(c for c in unicodedata.normalize("NFKD",text) if not unicodedata.combining(c))
+    if re.search(r"(الحديث القدسي|فيما يرويه عن ربه|فيما يروي عن ربه|فيما يرويه عن الله)",norm):
+        assert "يمكنك قراءة نص الحديث من الحلقة" in norm, "Review and replace direct qudsi wording before rendering"
+        assert not re.search(r"(يقول الله|قال الله|يقول رب|قال رب|فيما يروي)",norm), "Direct divine quotation requires separate review"
+    # Break at strong and weak punctuation, but never feed a symbol to inference.
+    # Merge very short clauses to reduce unstable monosyllabic generation.
+    fragments=[]
+    for raw in re.split(r"[:؛،,.!?؟…\n—–]+",text):
+        plain=" ".join("".join(" " if unicodedata.category(c)[0] in "PS" else c for c in raw).split())
+        if plain:fragments.append(plain)
+    pending=""
+    for phrase in fragments:
+        combined=(pending+" "+phrase).strip()
+        if pending and len(pending)>=32 and len(combined)>115:
+            yield pending;pending=""
+        pending=(pending+" "+phrase).strip()
+        if len(pending)>=32:
+            words=pending.split();cur=""
+            for word in words:
+                trial=(cur+" "+word).strip()
+                if len(trial)>140 and cur:yield cur;cur=word
+                else:cur=trial
+            pending=cur
+            if len(pending)>=55:yield pending;pending=""
+    if pending:yield pending
 cfg=XttsConfig();cfg.load_json(str(MODEL/"config.json"))
 model=Xtts.init_from_config(cfg);model.get_compatible_checkpoint_state_dict=types.MethodType(safe_checkpoint,model)
 model.load_checkpoint(cfg,checkpoint_path=str(MODEL/"model.pth"),vocab_path=str(MODEL/"vocab.json"),use_deepspeed=False)
@@ -47,11 +64,12 @@ with torch.inference_mode():
             for j,chunk in enumerate(split(seg["text"])):
                 torch.manual_seed(42+idx*100+j)
                 t=time.time()
-                res=model.inference(chunk,"ar",latent["gpt_cond_latent"],latent["speaker_embedding"],temperature=.65,repetition_penalty=2.,speed=.95,enable_text_splitting=False)
+                assert chunk and all(unicodedata.category(c)[0] not in "PS" for c in chunk), "Punctuation must never reach inference"
+                res=model.inference(chunk,"ar",latent["gpt_cond_latent"],latent["speaker_embedding"],temperature=.55,repetition_penalty=2.2,speed=.95,enable_text_splitting=False)
                 data=np.asarray(res["wav"],dtype=np.float32)
                 assert len(data)>5000 and np.all(np.isfinite(data)) and np.max(np.abs(data))>0.001 and len(data)<24_000*40
                 # Don’t change the voice; add only a small natural inter-sentence pause.
-                data=np.r_[data*.84,np.zeros(2880,dtype=np.float32)]
+                data=np.r_[data*.84,np.zeros(3840,dtype=np.float32)]
                 f=Path(td)/f"part-{j:03d}.wav";sf.write(f,data,24000);paths.append(f);length+=len(data)
                 print(f"segment {idx} chunk {j}: {len(data)/24000:.1f}s generated in {time.time()-t:.1f}s",flush=True)
             assert paths

@@ -64,6 +64,6 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add "audio-staging/ep$EPISODE_ID"
           git commit -m "Generate unreviewed episode $EPISODE_ID commentary audio staging"
-          git push origin "HEAD:refs/heads/tadabbur-audio-episode-$EPISODE_ID"
+          git push origin "HEAD:refs/heads/tadabbur-audio-episode-$EPISODE_ID-v2"
 
 # Approved commentary manifests; output only to per-episode staging branches.
