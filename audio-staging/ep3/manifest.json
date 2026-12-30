@@ -123,5 +123,6 @@
       "sha256": "2d166a21629be3cd2435f4b941da5c97bf6c6a4792453f787d827c0527f720d7"
     }
   ],
-  "render_complete": true
+  "render_complete": true,
+  "source_body_sha256": "5622856295ed0571179010991d66ab79b6ca0c53ea47b992ddf0f0292fc84fbb"
 }
