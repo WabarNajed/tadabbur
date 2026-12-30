@@ -1,0 +1,8 @@
+{
+  "3": {
+    "ready": true,
+    "manifest": "https://raw.githubusercontent.com/WabarNajed/tadabbur/f446cebf787f9d3da54952b62245b0adbebd3fa1/audio-staging/ep3/manifest.json",
+    "sha256": "ea8a768180ddbfc8dd29de01b5d0b56345512abd38c38434b6e0f92d6d3bd7e6",
+    "source_body_sha256": "5622856295ed0571179010991d66ab79b6ca0c53ea47b992ddf0f0292fc84fbb"
+  }
+}
