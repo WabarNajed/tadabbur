@@ -47,7 +47,7 @@ async function begin(){
  try{
  if(lpView.open){lpStop();lpView.close()}npStop();stopAudio();
  const bytes=await verified(current.manifest,current.sha256,aborter.signal);if(token!==task)return;
- const m=JSON.parse(new TextDecoder().decode(bytes));manifest=validateManifest(m,current.id);part=0;loading=false;await loadPart(0);
+ const m=JSON.parse(new TextDecoder().decode(bytes));const e=episodes.find(x=>x.id===current.id);if(!e||!current.source_body_sha256||await digest(new TextEncoder().encode(e.body))!==current.source_body_sha256||(m.source_body_sha256&&m.source_body_sha256!==current.source_body_sha256))throw Error(tr('النص تغير؛ التسجيل يحتاج تحديثًا','Episode text changed; recording needs updating'));manifest=validateManifest(m,current.id);part=0;loading=false;await loadPart(0);
  }catch(e){if(token!==task)return;loading=false;wanted=false;paint(e.message||tr('تعذر تشغيل التسجيل','Could not play recording'))}
 }
 function nextPart(){if(!ready)return;ready=false;audio.pause();if(part+1<manifest.segments.length){void loadPart(part+1,true)}else{wanted=false;ended=true;paint(tr('انتهى الاستماع للحلقة','Episode listening complete'))}}
@@ -55,7 +55,7 @@ audio.addEventListener('ended',nextPart);audio.addEventListener('timeupdate',()=
 async function attach(){
  clearIfDetached();const p=rootApp.querySelector('.reader .audio-panel');if(!p||p.querySelector('[data-narration-player]')||window.__tadGuideActive)return;
  const route=location.hash.slice(1).split('/');if(!['episode','lookup'].includes(route[0]))return;const id=Number(route[1]);if(!id)return;const entries=await index();if(!p.isConnected||p.querySelector('[data-narration-player]'))return;const entry=entries[String(id)];if(!entry||entry.ready!==true)return;
- try{current={id,manifest:checkedMediaUrl(entry.manifest),sha256:entry.sha256}}catch{return}
+ try{current={id,manifest:checkedMediaUrl(entry.manifest),sha256:entry.sha256,source_body_sha256:entry.source_body_sha256}}catch{return}
  const box=document.createElement('section');box.dataset.narrationPlayer='1';box.className='fasih-preview-block';box.innerHTML='<strong>'+tr('استمع إلى الحلقة كاملة','Listen to the full episode')+'</strong><small>'+tr('الشرح بصوت فصيح · الآيات بتلاوة قارئك المفضل','Arabic commentary by Fasih · Quran recitation by your favourite reciter')+'</small><progress max="1" value="0" style="width:100%" aria-label="تقدّم الاستماع"></progress><small data-n-player-count></small><div class="row"><button class="outline" data-n-player-prev>'+tr('السابق','Previous')+'</button><button data-n-player-play>'+tr('تشغيل','Play')+'</button><button class="outline" data-n-player-next>'+tr('التالي','Next')+'</button></div><button class="outline" data-n-player-stop>'+tr('إيقاف','Stop')+'</button><small data-n-player-status role="status"></small><small>'+tr('مصدر التلاوة: المكتبة الصوتية للقرآن الكريم. نموذج فصيح: يحيى النواسني (NightPrince)، CPML غير التجاري.','Recitation: MP3Quran. Fasih: Yahya Elnawasany (NightPrince), non-commercial CPML.')+'</small>';
  p.append(box);ui=box;paint(tr('جاهز للاستماع','Ready to listen'));
  box.querySelector('[data-n-player-play]').onclick=()=>void begin();
