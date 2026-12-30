@@ -1,0 +1,67 @@
+name: Render Tadabbur narration staging batch
+on:
+  push:
+    branches: [tadabbur-narration-batch]
+    paths:
+      - '.github/workflows/tadabbur-narration-batch.yml'
+      - 'audio-build/episode-*.json'
+      - 'audio-build/render.py'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: tadabbur-narration-batch
+  cancel-in-progress: false
+jobs:
+  render-episode:
+    name: Render episode ${{ matrix.episode }}
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        episode: [4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    env:
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      FASIH_MODEL: /tmp/tadabbur-fasih-model
+      EPISODE_ID: ${{ matrix.episode }}
+      HF_HUB_OFFLINE: '1'
+      TRANSFORMERS_OFFLINE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: tadabbur-narration-batch
+          persist-credentials: true
+      - name: Install CPU dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/voice-venv"
+          "$RUNNER_TEMP/voice-venv/bin/pip" install --no-cache-dir torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          "$RUNNER_TEMP/voice-venv/bin/pip" install --no-cache-dir coqui-tts==0.27.5 transformers==4.57.6 soundfile==0.13.1 six==1.17.0
+          "$RUNNER_TEMP/voice-venv/bin/pip" install --no-cache-dir imageio-ffmpeg==0.6.0
+          mkdir -p "$RUNNER_TEMP/voice-bin"
+          ln -s "$("$RUNNER_TEMP/voice-venv/bin/python" -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" "$RUNNER_TEMP/voice-bin/ffmpeg"
+          echo "$RUNNER_TEMP/voice-bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/voice-bin/ffmpeg" -version | head -1
+      - name: Fetch approved voice and verify weights
+        run: |
+          mkdir -p "$FASIH_MODEL"
+          base='https://huggingface.co/NightPrince/Fasih-TTS-V1/resolve/348f715a4fe52fd4dd39240f420ace2ea29150a3'
+          for f in config.json vocab.json model.pth speaker_latents.pt; do
+            curl --fail --location --retry 2 --silent --show-error "$base/$f" -o "$FASIH_MODEL/$f"
+          done
+          cd "$FASIH_MODEL"
+          echo '2e8cac1d2438e49461043c7532b02cc0181bd6a215e72a59819aa18979651707  model.pth' | sha256sum -c -
+          echo 'e8d1bc333f0af71e96f31e1ad457ff247554ac0d379ae99b24a3a83ec81d138e  speaker_latents.pt' | sha256sum -c -
+      - name: Generate commentary (no synthetic Quran audio)
+        run: |
+          "$RUNNER_TEMP/voice-venv/bin/python" -u audio-build/render.py "audio-build/episode-$EPISODE_ID.json" "audio-staging/ep$EPISODE_ID"
+          ls -lh "audio-staging/ep$EPISODE_ID"
+      - name: Save preview output to staging branch only
+        run: |
+          git config user.name 'Tadabbur narration build'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add "audio-staging/ep$EPISODE_ID"
+          git commit -m "Generate unreviewed episode $EPISODE_ID commentary audio staging"
+          git push origin "HEAD:refs/heads/tadabbur-audio-episode-$EPISODE_ID"
