@@ -40,5 +40,33 @@
     "manifest": "https://raw.githubusercontent.com/WabarNajed/tadabbur/65d7d8e6ffe32bdc1cc9aadc7d36d655c4e7ea7b/audio-staging/ep8/manifest.json",
     "sha256": "ca272e3c2e39a6aad24a58553953b7866adaa3be0a17a0a83808912c046efc7f",
     "source_body_sha256": "b6d1974454562e59cfd087c6a81e6ed02271f967e3880f08c2de2db9f2de5c53"
+  },
+  "9": {
+    "ready": true,
+    "narration_revision": 2,
+    "manifest": "https://raw.githubusercontent.com/WabarNajed/tadabbur/ea08720a1fe3a6341cdcfb65e842247fefab9162/audio-staging/ep9/manifest.json",
+    "sha256": "76bda9b46cea142044118836480ec6cdf63de2eae17f8576fd79f0350bb60eaa",
+    "source_body_sha256": "596f0f97179cfe47b7d889e12642d0cdcd0b8eb97f74cd5ccb17aacb5be9a3b4"
+  },
+  "10": {
+    "ready": true,
+    "narration_revision": 2,
+    "manifest": "https://raw.githubusercontent.com/WabarNajed/tadabbur/a93df602d8fd9eed82b950e5069027a789904979/audio-staging/ep10/manifest.json",
+    "sha256": "bd13cff636fa47c957d38ec5fea9dc167852b9dbb56e0f14613e941ec6f7e3f3",
+    "source_body_sha256": "623cf0e2d7cde73bc267ee5be06eab9fa83605dbdfe8f3386d548734119e0468"
+  },
+  "11": {
+    "ready": true,
+    "narration_revision": 2,
+    "manifest": "https://raw.githubusercontent.com/WabarNajed/tadabbur/b5805fceceff21bca31100c1f0ff45e2bb81bb2f/audio-staging/ep11/manifest.json",
+    "sha256": "d41757e57e5d0a2c12a3ba6e99c4f7bb46548ac57ed2294ef087090e22a38a59",
+    "source_body_sha256": "08e849ad9d4491f3477442ab0144949881aa57698f1236c044c90acebd8cc04d"
+  },
+  "12": {
+    "ready": true,
+    "narration_revision": 2,
+    "manifest": "https://raw.githubusercontent.com/WabarNajed/tadabbur/00b317d583c2378c36b20fd152368ea3aa4dfbe1/audio-staging/ep12/manifest.json",
+    "sha256": "0ec6e4fe5e979d1e6f147949842038c221496c7c196e0eec8b2a3cda5338ca41",
+    "source_body_sha256": "47d02b0ebb867f8449dbf1e7bdbe856331f5d51758f76575cac4fcac8d954818"
   }
 }
