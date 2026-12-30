@@ -83,6 +83,13 @@
     "sha256": "1a76db9a960eaef5d6c0daef882c8fb8e96bc741f49e9b2d4b0a5010c22e16a6",
     "source_body_sha256": "84747534a7f972f55e566039c92c25ea1a65f3428100f9164cb3791eb9b18dae"
   },
+  "15": {
+    "ready": true,
+    "narration_revision": 2,
+    "manifest": "https://raw.githubusercontent.com/WabarNajed/tadabbur/404545c92065609e26de73bc95db299c617cfc3c/audio-staging/ep15/manifest.json",
+    "sha256": "30a83b54f044e9bb33b5dbdfebcca6a88506048917d5c3ca818348298d9da7b8",
+    "source_body_sha256": "a9c9551d6ad61fb8a9f0eb52cd211a2e6986968f4ccd5b78776a9a9794e89e9f"
+  },
   "16": {
     "ready": true,
     "narration_revision": 2,
