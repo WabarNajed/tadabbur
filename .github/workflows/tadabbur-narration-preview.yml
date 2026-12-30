@@ -19,7 +19,7 @@ jobs:
     env:
       OMP_NUM_THREADS: '4'
       MKL_NUM_THREADS: '4'
-      FASIH_MODEL: ${{ runner.temp }}/fasih-model
+      FASIH_MODEL: /tmp/tadabbur-fasih-model
       HF_HUB_OFFLINE: '1'
       TRANSFORMERS_OFFLINE: '1'
     steps:
