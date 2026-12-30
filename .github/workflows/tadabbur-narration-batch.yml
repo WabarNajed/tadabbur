@@ -11,7 +11,7 @@ permissions:
   contents: write
 concurrency:
   group: tadabbur-narration-batch
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   render-episode:
     name: Render episode ${{ matrix.episode }}
@@ -32,7 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: tadabbur-narration-batch
+          ref: ${{ github.sha }}
           persist-credentials: true
       - name: Install CPU dependencies
         run: |
