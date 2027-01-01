@@ -131,5 +131,12 @@
     "manifest": "https://raw.githubusercontent.com/WabarNajed/tadabbur/aae2b036c393dd2b9c7a09fb19ca2d7361a2b5f9/audio-staging/ep21/manifest.json",
     "sha256": "a3497d954e9c13e810fcc70283cf8da26a1a20bda5d96af54d50d53ab40b580c",
     "source_body_sha256": "9836ef462e30458830003c2b2da2e21b15b32620eaf2cbc3d4c0c3e2c98e9baa"
+  },
+  "22": {
+    "ready": true,
+    "narration_revision": 2,
+    "manifest": "https://raw.githubusercontent.com/WabarNajed/tadabbur/3436dbf6e82fc778572597421121d194d89e7ca4/audio-staging/ep22/manifest.json",
+    "sha256": "f7729eb7f2b50468cb22867cb371d7a038c404f98810ec483a7e213a9d084e8b",
+    "source_body_sha256": "c30dfa75d439748e219233722829abe0c76eb4984993c778af6bace1f0264981"
   }
 }
