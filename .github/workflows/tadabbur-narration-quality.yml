@@ -1,0 +1,67 @@
+name: Render reviewed Tadabbur high-quality narration
+on:
+  push:
+    branches: [tadabbur-narration-quality-v2]
+    paths: ['audio-quality/queue.json']
+permissions:
+  contents: write
+concurrency:
+  group: tadabbur-narration-quality-v2
+  cancel-in-progress: false
+jobs:
+  render-new-episode:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    env:
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      FASIH_MODEL: /tmp/tadabbur-fasih-model
+      HF_HUB_OFFLINE: '1'
+      TRANSFORMERS_OFFLINE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: true
+      - name: Check approved manifest and pinned source
+        run: |
+          python3 - <<'PY'
+          import os, json, re
+          q=json.load(open('audio-quality/queue.json'))
+          eid=q["episode_id"];h=q["source_body_sha256"]
+          assert type(eid)==int and 3<=eid<=7000 and re.fullmatch(r"[0-9a-f]{64}",h)
+          m=json.load(open(f"audio-quality/episode-{eid}.json"))
+          assert m["episode_id"]==eid and m["source_body_sha256"]==h and m["status"]=="preview-unreviewed-audio" and m.get("voice_quality_profile")=="fasih-tashkeel-v2"
+          with open(os.environ["GITHUB_ENV"],"a") as f:f.write(f"EPISODE_ID={eid}\nSOURCE_PREFIX={h[:12]}\n")
+          PY
+      - name: Install CPU dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/voice-venv"
+          "$RUNNER_TEMP/voice-venv/bin/pip" install --no-cache-dir torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          "$RUNNER_TEMP/voice-venv/bin/pip" install --no-cache-dir coqui-tts==0.27.5 transformers==4.57.6 soundfile==0.13.1 six==1.17.0
+          "$RUNNER_TEMP/voice-venv/bin/pip" install --no-cache-dir imageio-ffmpeg==0.6.0
+          mkdir -p "$RUNNER_TEMP/voice-bin"
+          ln -s "$("$RUNNER_TEMP/voice-venv/bin/python" -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" "$RUNNER_TEMP/voice-bin/ffmpeg"
+          echo "$RUNNER_TEMP/voice-bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/voice-bin/ffmpeg" -version | head -1
+      - name: Fetch approved voice and verify weights
+        run: |
+          mkdir -p "$FASIH_MODEL"
+          base='https://huggingface.co/NightPrince/Fasih-TTS-V1/resolve/348f715a4fe52fd4dd39240f420ace2ea29150a3'
+          for f in config.json vocab.json model.pth speaker_latents.pt; do
+            curl --fail --location --retry 2 --silent --show-error "$base/$f" -o "$FASIH_MODEL/$f"
+          done
+          cd "$FASIH_MODEL"
+          echo '2e8cac1d2438e49461043c7532b02cc0181bd6a215e72a59819aa18979651707  model.pth' | sha256sum -c -
+          echo 'e8d1bc333f0af71e96f31e1ad457ff247554ac0d379ae99b24a3a83ec81d138e  speaker_latents.pt' | sha256sum -c -
+      - name: Generate commentary (no synthetic Quran audio)
+        run: |
+          "$RUNNER_TEMP/voice-venv/bin/python" -u audio-quality/render.py "audio-quality/episode-$EPISODE_ID.json" "audio-quality-staging/ep$EPISODE_ID"
+          ls -lh "audio-quality-staging/ep$EPISODE_ID"
+      - name: Save preview output to staging branch only
+        run: |
+          git config user.name 'Tadabbur narration build'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add "audio-quality-staging/ep$EPISODE_ID"
+          git commit -m "Generate reviewed-text episode $EPISODE_ID quality audio staging"
+          git push origin "HEAD:refs/heads/tadabbur-audio-quality-v2-ep$EPISODE_ID-$SOURCE_PREFIX-${GITHUB_SHA:0:12}"
